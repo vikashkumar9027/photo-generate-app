@@ -1,0 +1,207 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM
+  PRO
+}
+
+enum TransactionType {
+  CREDIT_PURCHASE
+  SUBSCRIPTION_PAYMENT
+  REFUND
+  ADJUSTMENT
+}
+
+enum NotificationType {
+  SYSTEM
+  PAYMENT
+  USAGE
+  ALERT
+}
+
+enum GenerationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+model User {
+  id                 String            @id @default(uuid())
+  email              String            @unique
+  password           String
+  name               String
+  role               String            @default("USER")
+  isEmailVerified    Boolean           @default(false)
+  credits            Int               @default(20)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  profile            Profile?
+  subscription       Subscription?
+  creditRecords      Credit[]
+  transactions       Transaction[]
+  imageGenerations   ImageGeneration[]
+  videoGenerations   VideoGeneration[]
+  notifications      Notification[]
+  payments           Payment[]
+  galleryItems       Gallery[]
+  passwordResets     PasswordReset[]
+  settings           Settings?
+}
+
+model Profile {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @unique
+  avatar    String?
+  bio       String?
+  location  String?
+  timezone  String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subscription {
+  id             String           @id @default(uuid())
+  user           User             @relation(fields: [userId], references: [id])
+  userId         String           @unique
+  plan           SubscriptionPlan @default(FREE)
+  status         String           @default("ACTIVE")
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  stripeSubscriptionId String?
+  razorpaySubscriptionId String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model Credit {
+  id          String      @id @default(uuid())
+  user        User        @relation(fields: [userId], references: [id])
+  userId      String
+  amount      Int
+  source      String
+  createdAt   DateTime    @default(now())
+}
+
+model Transaction {
+  id             String           @id @default(uuid())
+  user           User             @relation(fields: [userId], references: [id])
+  userId         String
+  type           TransactionType
+  amount         Int
+  currency       String           @default("USD")
+  description    String
+  metadata       Json?
+  createdAt      DateTime         @default(now())
+}
+
+model ImageGeneration {
+  id             String           @id @default(uuid())
+  user           User             @relation(fields: [userId], references: [id])
+  userId         String
+  prompt         String
+  negativePrompt String?
+  aspectRatio    String
+  style          String
+  model          String
+  status         GenerationStatus @default(PENDING)
+  inputUrl       String?
+  outputUrl      String?
+  thumbnailUrl   String?
+  creditsUsed    Int              @default(0)
+  metadata       Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model VideoGeneration {
+  id             String           @id @default(uuid())
+  user           User             @relation(fields: [userId], references: [id])
+  userId         String
+  prompt         String
+  duration       Int
+  aspectRatio    String
+  style          String
+  status         GenerationStatus @default(PENDING)
+  inputUrl       String?
+  outputUrl      String?
+  thumbnailUrl   String?
+  creditsUsed    Int              @default(0)
+  metadata       Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  user        User             @relation(fields: [userId], references: [id])
+  userId      String
+  type        NotificationType
+  title       String
+  content     String
+  isRead      Boolean          @default(false)
+  metadata    Json?
+  createdAt   DateTime         @default(now())
+}
+
+model Payment {
+  id                String    @id @default(uuid())
+  user              User      @relation(fields: [userId], references: [id])
+  userId            String
+  provider          String
+  providerPaymentId String
+  plan              String
+  amount            Int
+  currency          String
+  status            String
+  metadata          Json?
+  createdAt         DateTime  @default(now())
+}
+
+model Gallery {
+  id          String    @id @default(uuid())
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
+  mediaType   MediaType
+  title       String
+  description String?
+  mediaUrl    String
+  thumbnail   String?
+  isFavorite  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+}
+
+model Settings {
+  id                 String   @id @default(uuid())
+  user               User     @relation(fields: [userId], references: [id])
+  userId             String   @unique
+  locale             String   @default("en-US")
+  darkMode           Boolean  @default(true)
+  receiveEmailAlerts Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @unique
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
